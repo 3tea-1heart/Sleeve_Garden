@@ -1,0 +1,20 @@
+# 工程设计
+
+## 最小交付
+
+先让人看见图，再决定是否读标题、寻找音乐或留下笔记。画廊主界面只提供浏览、筛选和收藏所需操作。详情按发行版本展示，不在前端向音乐平台发起后台请求。个人数据由用户主动备份。
+
+## 依赖方向
+
+1. data/seeds.json 手选发行记录，按 cover 关联 rights.json，实际文件在 data/covers。艺术家与组可复用；同名不同人用显式 artistId 区分。多方署名尚可作为整条署名保存。
+2. pipeline/sources.py 将查询和精确 lookup 分开。搜索结果须人工消歧。原始 JSON 按请求地址摘要缓存，缺图、权限未知分开表示。实际网络数据只进 personal，审核后再变成种子。
+3. pipeline/catalog.py 按发行 ID 验证、核对 SHA-256、更新 SQLite。history 用 (id, hash) 保留变化，snapshot 用 (mode, pos) 还原顺序。换模式不会改写另一份快照。单写进程。导出只取当前模式快照。
+4. Zod 生成 JSON Schema 2020-12。两个运行时再检查记录唯一性与封面状态。ReleaseGroup 表示作品组，Release 指具体版本或仍待补全的档案项。发行日期不替代首发日期。ArtworkUsage 标明正面，Artwork 保存图像、来源、创作者、许可。Source 有链接与取回日，未知事实用 null。
+5. 站点同源读静态文件，IndexedDB 按版本 ID 保存 CollectionEntry。个人图片和导入文件不回写公共目录。生产端不需要 Python、SQLite 服务或账号。
+
+## 后续接口约定（设计，尚未实现）
+
+- VisualFeature 按 artworkId、sha256、algorithmVersion 失效。hsv-v1 已端到端实现：pipeline/features.py 离线提取（HSV 圆均值、量化主色、直方图、亮度分区），只处理 process=true 的图，public / demo build 内嵌进 catalog.json，网页按颜色检索与色相渐变排序。构图与语义特征、近邻索引待后续。处理与 ML 各自有权限开关。
+- 索引按 metric、version、artworkId 返回至多 k 个邻点和距离。只下发稀疏邻接分片。二维视图单独下载预计算坐标。Journey 持有稳定 ID、图版本、起止和有序的访问 ID。
+- Exhibition 存标题、说明、背景与有序的 usageId 和注释。Judgment 是带时间、候选 ID、选择或跳过的原始事件；撤销引用事件 ID，排行由算法版本重放。成就与偏好也可从本地事件派生。
+- 可选同步另设用户同意和冲突处理边界。未授权数据不进入这些流程。

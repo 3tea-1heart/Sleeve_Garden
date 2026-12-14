@@ -1,0 +1,16 @@
+/.venv/
+/workspace/
+/work/
+**/__pycache__/
+.pytest_cache/
+node_modules/
+dist/
+playwright-report/
+test-results/
+.env*
+*.sqlite*
+*.log
+*.tsbuildinfo
+sleeve-garden-????-??-??.json
+/.trae-html-share-packages/
+/.workbuddy/
