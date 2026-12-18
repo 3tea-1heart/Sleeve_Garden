@@ -1,3 +1,9 @@
+# 2026-12-19 · 0.2.0 跨平台复验
+
+[源码提交 d659a15](https://github.com/3tea-1heart/Sleeve_Garden/commit/d659a154e87f2bda896495e44330dc3734ca1d26) 与本地通过测试的版本文件树一致。[GitHub Actions](https://github.com/3tea-1heart/Sleeve_Garden/actions/runs/50349561823) 在 Ubuntu 从头安装、构建和验证了 3,777 条公开目录记录。Windows 本地与 Ubuntu 各通过 40 项 pytest、11 项 Vitest、26 项 Playwright。浏览器测试覆盖仓库子路径、桌面和移动视口，远程图使用模拟响应。
+
+已逐字节比对运行中 Windows EXE 提供的文件、预览 ZIP 与 Android APK 中的 116 项站点资源。本机校验清单位于 `workspace/releases/SHA256SUMS.txt`。安装包和签名材料未提交。Android 真机测试和 Pages 发布仍待完成。
+
 # 2026-12-17 · 0.2.0 私人展厅及本机客户端
 
 已实现多展厅、每张注释、标题前言、显示与编辑、背景和列数设置、拖动与移动按钮、导入导出。旧版数据库升级保留收藏。色彩发现可收窄至最相近的 12 张。沿用 3777 条目录，110 个本地图。
