@@ -18,6 +18,7 @@ const group = z.strictObject({
   firstDate: partial,
 });
 export const licenses = {
+  "CC-BY-NC-SA-4.0": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
   "CC-BY-SA-4.0": "https://creativecommons.org/licenses/by-sa/4.0/",
   "CC-BY-SA-3.0": "https://creativecommons.org/licenses/by-sa/3.0/",
   "CC-BY-SA-2.0": "https://creativecommons.org/licenses/by-sa/2.0/",
@@ -28,7 +29,8 @@ const artwork = z.strictObject({
   id: key,
   src: z.string().regex(/^covers\/[a-z0-9-]+\.(jpg|png|webp)$/),
   sha256: z.string().regex(/^[a-f0-9]{64}$/),
-  creator: z.strictObject({ id: key, name: label }),
+  creator: z.strictObject({ id: key, name: label }).nullable(),
+  attribution: label.optional(),
   license: z.enum(
     Object.keys(licenses) as [
       keyof typeof licenses,
@@ -65,7 +67,7 @@ const feature = z.strictObject({
   id: key,
   artworkId: key,
   file: z.string().regex(/^covers\/[a-z0-9-]+\.(jpg|png|webp)$/),
-  algorithmVersion: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/),
+  algorithmVersion: z.literal("hsv-v1"),
   sha256: z.string().regex(/^[a-f0-9]{64}$/),
   avg: z.strictObject({
     h: z.number().min(0).max(1),
@@ -103,6 +105,12 @@ export const catalog = catalogShape.superRefine((data, ctx) => {
       ctx.addIssue({ code: "custom", message: "发行组信息不一致" });
     }
     groups.set(r.group.id, group);
+    const caa = "https://coverartarchive.org/release-group/" + r.group.mbid;
+    if (r.remote && (!r.group.mbid || r.mbid || r.remote.url !== caa + "/front-500" ||
+        r.remote.source.url !== caa || r.source.url !== "https://musicbrainz.org/release-group/" + r.group.mbid))
+      ctx.addIssue({ code: "custom", message: "远程来源与发行组不符" });
+    if (r.usage && !r.usage.artwork.creator && !r.usage.artwork.attribution)
+      ctx.addIssue({ code: "custom", message: "未记录署名" });
     const usageOk =
       Boolean(r.usage) === (r.availability === "included") &&
       Boolean(r.remote) === (r.availability === "remote");
@@ -116,11 +124,12 @@ export const catalog = catalogShape.superRefine((data, ctx) => {
     seen.add(r.id);
     if (r.mbid) seen.add("mb:" + r.mbid);
   }
-  const arts = new Set<string>();
-  for (const r of data.releases) if (r.usage) arts.add(r.usage.artwork.id);
+  const arts = new Map<string, Artwork>();
+  for (const r of data.releases) if (r.usage) arts.set(r.usage.artwork.id, r.usage.artwork);
   const feats = new Set<string>();
   for (const feat of data.features ?? []) {
-    if (feats.has(feat.id) || !arts.has(feat.artworkId))
+    const art = arts.get(feat.artworkId);
+    if (feats.has(feat.id) || !art?.rights.process || art.sha256 !== feat.sha256 || art.src !== feat.file)
       ctx.addIssue({ code: "custom", message: "特征与封面不一致" });
     feats.add(feat.id);
   }

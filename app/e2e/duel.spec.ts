@@ -12,6 +12,7 @@ test("cover duel picks, ranks, skips and undoes", async ({ page }) => {
   await expect(page.getByText(/0 次判断已记录/)).toBeVisible();
   const cards = page.getByRole("button", { name: /选这张/ });
   await expect(cards).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   // pick the left card, then skip the next pair
   await cards.first().click();
   await expect(page.getByText(/1 次判断已记录/)).toBeVisible();

@@ -1,86 +1,422 @@
 [
-  { "name": "Brian Eno", "genre": "环境音乐" },
-  { "name": "Harold Budd", "genre": "环境音乐" },
-  { "name": "Stars of the Lid", "genre": "环境音乐" },
-  { "name": "Tim Hecker", "genre": "环境音乐" },
-  { "name": "William Basinski", "genre": "环境音乐" },
-  { "name": "Biosphere", "genre": "环境音乐" },
-  { "name": "Steve Roach", "genre": "环境音乐" },
-  { "name": "Robert Rich", "genre": "环境音乐" },
-  { "name": "Klaus Schulze", "genre": "环境音乐" },
-  { "name": "Tangerine Dream", "genre": "环境音乐" },
-  { "name": "Aphex Twin", "genre": "电子音乐" },
-  { "name": "Boards of Canada", "genre": "电子音乐" },
-  { "name": "Autechre", "genre": "电子音乐" },
-  { "name": "The Orb", "genre": "电子音乐" },
-  { "name": "Orbital", "genre": "电子音乐" },
-  { "name": "The Future Sound of London", "genre": "电子音乐" },
-  { "name": "Mouse on Mars", "genre": "电子音乐" },
-  { "name": "Squarepusher", "genre": "电子音乐" },
-  { "name": "Four Tet", "genre": "电子音乐" },
-  { "name": "The Chemical Brothers", "genre": "电子音乐" },
-  { "name": "Kraftwerk", "genre": "电子音乐" },
-  { "name": "Daft Punk", "genre": "电子音乐" },
-  { "name": "Burial", "genre": "电子音乐" },
-  { "name": "Oneohtrix Point Never", "genre": "电子音乐" },
-  { "name": "Fennesz", "genre": "电子音乐" },
-  { "name": "Alva Noto", "genre": "电子音乐" },
-  { "name": "Ryuichi Sakamoto", "genre": "电子音乐" },
-  { "name": "Yellow Magic Orchestra", "genre": "日本独立" },
-  { "name": "Fishmans", "genre": "日本独立" },
-  { "name": "Cornelius", "genre": "日本独立" },
-  { "name": "Shonen Knife", "genre": "日本独立" },
-  { "name": "Kikagaku Moyo", "genre": "日本独立" },
-  { "name": "Boris", "genre": "实验音乐" },
-  { "name": "Merzbow", "genre": "实验音乐" },
-  { "name": "Melt-Banana", "genre": "实验音乐" },
-  { "name": "John Cage", "genre": "实验音乐" },
-  { "name": "Karlheinz Stockhausen", "genre": "实验音乐" },
-  { "name": "Terry Riley", "genre": "实验音乐" },
-  { "name": "Sun Ra", "genre": "实验音乐" },
-  { "name": "Swans", "genre": "实验音乐" },
-  { "name": "Can", "genre": "实验音乐" },
-  { "name": "Miles Davis", "genre": "爵士" },
-  { "name": "John Coltrane", "genre": "爵士" },
-  { "name": "Thelonious Monk", "genre": "爵士" },
-  { "name": "Bill Evans", "genre": "爵士" },
-  { "name": "Herbie Hancock", "genre": "爵士" },
-  { "name": "Charles Mingus", "genre": "爵士" },
-  { "name": "Ornette Coleman", "genre": "爵士" },
-  { "name": "Alice Coltrane", "genre": "爵士" },
-  { "name": "Pharoah Sanders", "genre": "爵士" },
-  { "name": "Chet Baker", "genre": "爵士" },
-  { "name": "Duke Ellington", "genre": "爵士" },
-  { "name": "Johann Sebastian Bach", "genre": "古典" },
-  { "name": "Ludwig van Beethoven", "genre": "古典" },
-  { "name": "Wolfgang Amadeus Mozart", "genre": "古典" },
-  { "name": "Frédéric Chopin", "genre": "古典" },
-  { "name": "Claude Debussy", "genre": "古典" },
-  { "name": "Erik Satie", "genre": "古典" },
-  { "name": "Arvo Pärt", "genre": "古典" },
-  { "name": "Philip Glass", "genre": "古典" },
-  { "name": "Steve Reich", "genre": "古典" },
-  { "name": "John Adams", "genre": "古典" },
-  { "name": "Pink Floyd", "genre": "摇滚" },
-  { "name": "Radiohead", "genre": "摇滚" },
-  { "name": "David Bowie", "genre": "摇滚" },
-  { "name": "The Beatles", "genre": "摇滚" },
-  { "name": "King Crimson", "genre": "摇滚" },
-  { "name": "Sonic Youth", "genre": "摇滚" },
-  { "name": "Talking Heads", "genre": "摇滚" },
-  { "name": "Nick Cave & The Bad Seeds", "genre": "摇滚" },
-  { "name": "The Velvet Underground", "genre": "摇滚" },
-  { "name": "Joy Division", "genre": "摇滚" },
-  { "name": "Black Sabbath", "genre": "摇滚" },
-  { "name": "Bob Dylan", "genre": "民谣" },
-  { "name": "Nick Drake", "genre": "民谣" },
-  { "name": "Fela Kuti", "genre": "世界音乐" },
-  { "name": "Ali Farka Touré", "genre": "世界音乐" },
-  { "name": "Nusrat Fateh Ali Khan", "genre": "世界音乐" },
-  { "name": "James Brown", "genre": "放克" },
-  { "name": "Marvin Gaye", "genre": "灵魂" },
-  { "name": "MF DOOM", "genre": "嘻哈" },
-  { "name": "J Dilla", "genre": "嘻哈" },
-  { "name": "DJ Shadow", "genre": "嘻哈" },
-  { "name": "A Tribe Called Quest", "genre": "嘻哈" }
+  {
+    "name": "Brian Eno",
+    "genre": "环境音乐",
+    "artistMbid": "ff95eb47-41c4-4f7f-a104-cdc30f02e872"
+  },
+  {
+    "name": "Harold Budd",
+    "genre": "环境音乐",
+    "artistMbid": "5c864a6f-146e-4225-986d-3295ce90f784"
+  },
+  {
+    "name": "Stars of the Lid",
+    "genre": "环境音乐",
+    "artistMbid": "a1154343-1ea1-4007-97d3-2382482a90cd"
+  },
+  {
+    "name": "Tim Hecker",
+    "genre": "环境音乐",
+    "artistMbid": "c7ee3bc9-780c-42c0-91e9-4cd70ad692d3"
+  },
+  {
+    "name": "William Basinski",
+    "genre": "环境音乐",
+    "artistMbid": "3b731282-d7f4-41a5-af0a-d0c1c3319802"
+  },
+  {
+    "name": "Biosphere",
+    "genre": "环境音乐",
+    "artistMbid": "a5ee1ebe-a645-45d2-8319-d101fe62e581"
+  },
+  {
+    "name": "Steve Roach",
+    "genre": "环境音乐",
+    "artistMbid": "8347dd6d-b9a2-4e96-a610-d1ed67b189f1"
+  },
+  {
+    "name": "Robert Rich",
+    "genre": "环境音乐",
+    "artistMbid": "93209865-ebeb-4346-96a5-f64305cd0185"
+  },
+  {
+    "name": "Klaus Schulze",
+    "genre": "环境音乐",
+    "artistMbid": "2e710b0c-6ff3-4c21-87d5-16ebbbca212c"
+  },
+  {
+    "name": "Tangerine Dream",
+    "genre": "环境音乐",
+    "artistMbid": "23d8426c-18c7-46e6-a51d-7395bd43c641"
+  },
+  {
+    "name": "Aphex Twin",
+    "genre": "电子音乐",
+    "artistMbid": "f22942a1-6f70-4f48-866e-238cb2308fbd"
+  },
+  {
+    "name": "Boards of Canada",
+    "genre": "电子音乐",
+    "artistMbid": "69158f97-4c07-4c4e-baf8-4e4ab1ed666e"
+  },
+  {
+    "name": "Autechre",
+    "genre": "电子音乐",
+    "artistMbid": "410c9baf-5469-44f6-9852-826524b80c61"
+  },
+  {
+    "name": "The Orb",
+    "genre": "电子音乐",
+    "artistMbid": "42c14c80-bd17-47e4-9bb2-a35897638c4d"
+  },
+  {
+    "name": "Orbital",
+    "genre": "电子音乐",
+    "artistMbid": "f3e2a7d9-c6bb-4848-95e5-04c0a1e2f511"
+  },
+  {
+    "name": "The Future Sound of London",
+    "genre": "电子音乐",
+    "artistMbid": "a1d77dd4-8728-4a47-bdfa-9663d791139c"
+  },
+  {
+    "name": "Mouse on Mars",
+    "genre": "电子音乐",
+    "artistMbid": "4d4f5d92-0589-42fa-bc0e-1bd73e17a2ce"
+  },
+  {
+    "name": "Squarepusher",
+    "genre": "电子音乐",
+    "artistMbid": "4d86ad4e-28d8-4e9f-8cf4-735c57060fdc"
+  },
+  {
+    "name": "Four Tet",
+    "genre": "电子音乐",
+    "artistMbid": "3bcff06f-675a-451f-9075-99e8657047e8"
+  },
+  {
+    "name": "The Chemical Brothers",
+    "genre": "电子音乐",
+    "artistMbid": "1946a82a-f927-40c2-8235-38d64f50d043"
+  },
+  {
+    "name": "Kraftwerk",
+    "genre": "电子音乐",
+    "artistMbid": "5700dcd4-c139-4f31-aa3e-6382b9af9032"
+  },
+  {
+    "name": "Daft Punk",
+    "genre": "电子音乐",
+    "artistMbid": "056e4f3e-d505-4dad-8ec1-d04f521cbb56"
+  },
+  {
+    "name": "Burial",
+    "genre": "电子音乐",
+    "artistMbid": "9ddce51c-2b75-4b3e-ac8c-1db09e7c89c6"
+  },
+  {
+    "name": "Oneohtrix Point Never",
+    "genre": "电子音乐",
+    "artistMbid": "9cea062d-d476-447f-98b4-e67e14bfd1e4"
+  },
+  {
+    "name": "Fennesz",
+    "genre": "电子音乐",
+    "artistMbid": "a6f8d42d-d3ff-4268-8d39-ee01341733bb"
+  },
+  {
+    "name": "Alva Noto",
+    "genre": "电子音乐",
+    "artistMbid": "48ec4bb6-47a6-4e2c-8287-7617464eb193"
+  },
+  {
+    "name": "Ryuichi Sakamoto",
+    "genre": "电子音乐",
+    "artistMbid": "a7f7df4a-77d8-4f12-8acd-5c60c93f4de8"
+  },
+  {
+    "name": "Yellow Magic Orchestra",
+    "genre": "日本独立",
+    "artistMbid": "ac5af671-1df0-4312-8b7b-e61992ecc883"
+  },
+  {
+    "name": "Fishmans",
+    "genre": "日本独立",
+    "artistMbid": "d0f25f16-7782-42e8-8047-c16a1cb2b450"
+  },
+  {
+    "name": "Cornelius",
+    "genre": "日本独立",
+    "artistMbid": "df765d93-621c-437f-99fe-fda9e135f89a"
+  },
+  {
+    "name": "Shonen Knife",
+    "genre": "日本独立",
+    "artistMbid": "5089b746-7612-4a13-9153-33ff2560e161"
+  },
+  {
+    "name": "Kikagaku Moyo",
+    "genre": "日本独立",
+    "artistMbid": "3a605eba-b6a1-4298-855d-b3033df0bf8b"
+  },
+  {
+    "name": "Boris",
+    "genre": "实验音乐",
+    "artistMbid": "57652bf8-cfe8-42e7-b9a7-5572a7080d8d"
+  },
+  {
+    "name": "Merzbow",
+    "genre": "实验音乐",
+    "artistMbid": "2841d983-f8c3-432a-af02-7407a84580a8"
+  },
+  {
+    "name": "Melt-Banana",
+    "genre": "实验音乐",
+    "artistMbid": "6d3f44c3-132d-42a6-a45b-16560b30a1fc"
+  },
+  {
+    "name": "John Cage",
+    "genre": "实验音乐",
+    "artistMbid": "76325a9d-6c25-4649-96b1-84e9b99d6b4b"
+  },
+  {
+    "name": "Karlheinz Stockhausen",
+    "genre": "实验音乐",
+    "artistMbid": "fd09d776-ddfd-4558-afe7-814420d704ed"
+  },
+  {
+    "name": "Terry Riley",
+    "genre": "实验音乐",
+    "artistMbid": "7bf257bf-19a8-4205-8ae8-98511e50b719"
+  },
+  {
+    "name": "Sun Ra",
+    "genre": "实验音乐",
+    "artistMbid": "c27cac8e-4c4a-48c0-a4ba-41399b9c176d"
+  },
+  {
+    "name": "Swans",
+    "genre": "实验音乐",
+    "artistMbid": "3285dc48-9505-469d-ad8a-bdf2d3dba632"
+  },
+  {
+    "name": "Can",
+    "genre": "实验音乐",
+    "artistMbid": "13501c7d-d181-45ba-af52-5f101d8516a0"
+  },
+  {
+    "name": "Miles Davis",
+    "genre": "爵士",
+    "artistMbid": "561d854a-6a28-4aa7-8c99-323e6ce46c2a"
+  },
+  {
+    "name": "John Coltrane",
+    "genre": "爵士",
+    "artistMbid": "b625448e-bf4a-41c3-a421-72ad46cdb831"
+  },
+  {
+    "name": "Thelonious Monk",
+    "genre": "爵士",
+    "artistMbid": "8e8c7417-c905-46b1-b42a-5260b4274ed4"
+  },
+  {
+    "name": "Bill Evans",
+    "genre": "爵士",
+    "artistMbid": "8247a3f2-3a8e-4256-b322-6c57b03a4e36"
+  },
+  {
+    "name": "Herbie Hancock",
+    "genre": "爵士",
+    "artistMbid": "27613b78-1b9d-4ec3-9db5-fa0743465fdd"
+  },
+  {
+    "name": "Charles Mingus",
+    "genre": "爵士",
+    "artistMbid": "f3b8e107-abe8-4743-b6a3-4a4ee995e71f"
+  },
+  {
+    "name": "Ornette Coleman",
+    "genre": "爵士",
+    "artistMbid": "169c0d1b-fcb8-4a43-9097-829aa7b39205"
+  },
+  {
+    "name": "Alice Coltrane",
+    "genre": "爵士",
+    "artistMbid": "d24fc285-7b2f-47da-8ac5-4070b08570b1"
+  },
+  {
+    "name": "Pharoah Sanders",
+    "genre": "爵士",
+    "artistMbid": "b3a0912a-a62a-4388-9368-7cb21ed5caf9"
+  },
+  {
+    "name": "Chet Baker",
+    "genre": "爵士",
+    "artistMbid": "1ba1d493-7114-45e2-b163-a36d49a0c065"
+  },
+  {
+    "name": "Duke Ellington",
+    "genre": "爵士",
+    "artistMbid": "3af06bc4-68ad-4cae-bb7a-7eeeb45e411f"
+  },
+  {
+    "name": "Johann Sebastian Bach",
+    "genre": "古典",
+    "artistMbid": "24f1766e-9635-4d58-a4d4-9413f9f98a4c"
+  },
+  {
+    "name": "Ludwig van Beethoven",
+    "genre": "古典",
+    "artistMbid": "1f9df192-a621-4f54-8850-2c5373b7eac9"
+  },
+  {
+    "name": "Wolfgang Amadeus Mozart",
+    "genre": "古典",
+    "artistMbid": "b972f589-fb0e-474e-b64a-803b0364fa75"
+  },
+  {
+    "name": "Frédéric Chopin",
+    "genre": "古典",
+    "artistMbid": "09ff1fe8-d61c-4b98-bb82-18487c74d7b7"
+  },
+  {
+    "name": "Claude Debussy",
+    "genre": "古典",
+    "artistMbid": "be50643c-0377-4968-b48c-47e06b2e2a3b"
+  },
+  {
+    "name": "Erik Satie",
+    "genre": "古典",
+    "artistMbid": "e1d521ea-5b97-4981-987c-ba988b2a87d7"
+  },
+  {
+    "name": "Arvo Pärt",
+    "genre": "古典",
+    "artistMbid": "ae0b2424-d4c5-4c54-82ac-fe3be5453270"
+  },
+  {
+    "name": "Philip Glass",
+    "genre": "古典",
+    "artistMbid": "5ae54dee-4dba-49c0-802a-a3b3b3adfe9b"
+  },
+  {
+    "name": "Steve Reich",
+    "genre": "古典",
+    "artistMbid": "a3031680-c359-458f-a641-70ccbaec6a74"
+  },
+  {
+    "name": "John Adams",
+    "genre": "古典",
+    "artistMbid": "94f46f90-f220-458d-acd6-5f14c55ab9b2"
+  },
+  {
+    "name": "Pink Floyd",
+    "genre": "摇滚",
+    "artistMbid": "83d91898-7763-47d7-b03b-b92132375c47"
+  },
+  {
+    "name": "Radiohead",
+    "genre": "摇滚",
+    "artistMbid": "a74b1b7f-71a5-4011-9441-d0b5e4122711"
+  },
+  {
+    "name": "David Bowie",
+    "genre": "摇滚",
+    "artistMbid": "5441c29d-3602-4898-b1a1-b77fa23b8e50"
+  },
+  {
+    "name": "The Beatles",
+    "genre": "摇滚",
+    "artistMbid": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d"
+  },
+  {
+    "name": "King Crimson",
+    "genre": "摇滚",
+    "artistMbid": "b38225b8-8e5f-42aa-bcdc-7bae5b5bdab3"
+  },
+  {
+    "name": "Sonic Youth",
+    "genre": "摇滚",
+    "artistMbid": "5cbef01b-cc35-4f52-af7b-d0df0c4f61b9"
+  },
+  {
+    "name": "Talking Heads",
+    "genre": "摇滚",
+    "artistMbid": "a94a7155-c79d-4409-9fcf-220cb0e4dc3a"
+  },
+  {
+    "name": "Nick Cave & The Bad Seeds",
+    "genre": "摇滚",
+    "artistMbid": "172e1f1a-504d-4488-b053-6344ba63e6d0"
+  },
+  {
+    "name": "The Velvet Underground",
+    "genre": "摇滚",
+    "artistMbid": "94b0fb9d-a066-4823-b2ec-af1d324bcfcf"
+  },
+  {
+    "name": "Joy Division",
+    "genre": "摇滚",
+    "artistMbid": "9a58fda3-f4ed-4080-a3a5-f457aac9fcdd"
+  },
+  {
+    "name": "Black Sabbath",
+    "genre": "摇滚",
+    "artistMbid": "5182c1d9-c7d2-4dad-afa0-ccfeada921a8"
+  },
+  {
+    "name": "Bob Dylan",
+    "genre": "民谣",
+    "artistMbid": "72c536dc-7137-4477-a521-567eeb840fa8"
+  },
+  {
+    "name": "Nick Drake",
+    "genre": "民谣",
+    "artistMbid": "99ea432a-e3d8-42cb-9d5e-db316a6a8458"
+  },
+  {
+    "name": "Fela Kuti",
+    "genre": "世界音乐",
+    "artistMbid": "6514cffa-fbe0-4965-ad88-e998ead8a82a"
+  },
+  {
+    "name": "Ali Farka Touré",
+    "genre": "世界音乐",
+    "artistMbid": "9be2a5ac-8201-489b-b5f6-91f958bf9060"
+  },
+  {
+    "name": "Nusrat Fateh Ali Khan",
+    "genre": "世界音乐",
+    "artistMbid": "5968383c-11c1-4c5b-ada0-504a38cec8e7"
+  },
+  {
+    "name": "James Brown",
+    "genre": "放克",
+    "artistMbid": "20ff3303-4fe2-4a47-a1b6-291e26aa3438"
+  },
+  {
+    "name": "Marvin Gaye",
+    "genre": "灵魂",
+    "artistMbid": "afdb7919-059d-43c1-b668-ba1d265e7e42"
+  },
+  {
+    "name": "MF DOOM",
+    "genre": "嘻哈",
+    "artistMbid": "188711ed-c99b-439c-844a-ca831f63a727"
+  },
+  {
+    "name": "J Dilla",
+    "genre": "嘻哈",
+    "artistMbid": "cbcbb22c-3a8d-46af-b4ba-09c98f0d7931"
+  },
+  {
+    "name": "DJ Shadow",
+    "genre": "嘻哈",
+    "artistMbid": "efa2c11a-1a35-4b60-bc1b-66d37de88511"
+  },
+  {
+    "name": "A Tribe Called Quest",
+    "genre": "嘻哈",
+    "artistMbid": "9689aa5a-4471-4fb4-9721-07cecda0fa9f"
+  }
 ]

@@ -78,7 +78,12 @@ test("color explorer finds covers by color and sorts a hue gradient", async ({
   // Clearing the color restores the hue gradient.
   await btn(page, "清除颜色").click();
   await expect(page.getByText("按色相渐变排序")).toBeVisible();
-  expect(await srcs(page)).toEqual(byHue);
+  expect(await srcs(page)).toEqual(byHue.slice(0, 80));
+  if (count > 80) {
+    await btn(page, "下一页").click();
+    expect(await srcs(page)).toEqual(byHue.slice(80, 160));
+    await btn(page, "上一页").click();
+  }
   // A strip cover opens the archive with the feature readout.
   await strip(page).locator("button").first().click();
   await expect(page.getByRole("dialog")).toBeVisible();

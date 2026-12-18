@@ -182,3 +182,53 @@ it("migrates v1, preserves notes on unsave and round-trips", async () => {
   await db.delete();
   await target.delete();
 });
+
+
+it("merges judgments idempotently and replays by time even after a UUID-ordered export", async () => {
+  const db = new Library("judgment-merge");
+  const j = await db.judge("a", "b", "left");
+  const content = await db.dump();
+  await db.judge("a", "c", "right");
+  await db.judge("b", "c", "left");
+  await db.restore(content);
+  await db.restore(content);
+  const all = await db.judgments.orderBy("at").toArray();
+  expect(all).toHaveLength(3);
+  expect(rankings(all)).toEqual(rankings([...all].reverse()));
+  await expect(db.restore({...content, judgments:[j,j]})).rejects.toThrow();
+  await expect(db.restore({...content, judgments:[{...j,right:"a"}]})).rejects.toThrow();
+  expect((await db.undoJudge())?.left).toBe("b");
+  await db.delete();
+});
+it("rejects unbound remote previews and stale fingerprints", () => {
+  const remote = doc.releases.find(r=>r.remote)!;
+  const wrong = {...remote, remote:{...remote.remote!, url:"https://example.org/file"}};
+  expect(catalog.safeParse({...doc, releases:[wrong], features:[]}).success).toBe(false);
+  expect(catalog.safeParse({...doc, features:[{...doc.features![0],sha256:"0".repeat(64)}]}).success).toBe(false);
+});
+
+it("upgrades a v3 collection and round-trips ordered rooms without dangling local art", async () => {
+  const {reorder,exhibition} = await import("./library");
+  const old=new Dexie("roomMigration");
+  old.version(3).stores({entries:"id, updatedAt",albums:"id",judgments:"id, at"});
+  await old.table("entries").put({...blank("all-one"),saved:true});
+  old.close();
+  const db=new Library("roomMigration");
+  const local="local-"+crypto.randomUUID();
+  await db.albums.put({id:local,artist:"",title:"local",year:"",image:"data:image/png;base64,AA=="});
+  const items=[{id:"all-one",note:"first"},{id:local,note:"second"}];
+  const saved=await db.saveRoom({id:crypto.randomUUID(),title:"展览",introduction:"序",background:"clay",columns:3,items:reorder(items,1,0),updatedAt:new Date().toISOString()});
+  expect(saved.items[0].note).toBe("second");
+  expect(items[0].note).toBe("first");
+  expect(exhibition.safeParse({...saved,items:[items[0],items[0]]}).success).toBe(false);
+  const copy=new Library("roomCopy");
+  const data=await db.dump();
+  await copy.restore(data);
+  await copy.restore({...data,exhibitions:undefined});
+  expect(await copy.exhibitions.toArray()).toEqual([saved]);
+  expect((await copy.entries.get("all-one"))?.saved).toBe(true);
+  await expect(copy.restore({...data,albums:[]})).rejects.toThrow();
+  await copy.removeLocal(local);
+  expect((await copy.exhibitions.get(saved.id))?.items).toEqual([items[0]]);
+  await db.delete();await copy.delete();
+});

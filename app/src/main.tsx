@@ -31,6 +31,7 @@ import {
 import { catalog, type Release, type VisualFeature } from "./model";
 import { colorDistance, hexToHsv, hsvToHex, rankByColor, sortByHue } from "./colors";
 import { blank, db } from "./library";
+import { Rooms } from "./Rooms";
 import { Duel } from "./Duel";
 import {
   select,
@@ -52,7 +53,9 @@ const unique = (a: (string | null | undefined)[]) =>
 function App() {
   const [records, setRecords] = useState<Release[]>();
   const [features, setFeatures] = useState<VisualFeature[]>([]);
+  const [offline, setOffline] = useState(false);
   const [colorView, setColorView] = useState(false);
+  const [rooms, setRooms] = useState(false);
   const [duel, setDuel] = useState(false);
   const [target, setTarget] = useState<{ h: number; s: number; v: number }>();
   const [error, setError] = useState("");
@@ -115,7 +118,7 @@ function App() {
   }, [dark]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (data || detail) return;
+      if (data || detail || rooms) return;
       if (e.key === "Escape") {
         immerse(false);
         expand(false);
@@ -136,7 +139,7 @@ function App() {
       document.removeEventListener("keydown", key);
       document.removeEventListener("pointerdown", outside);
     };
-  }, [data, detail, pure]);
+  }, [data, detail, pure, rooms]);
   useEffect(() => {
     if (notice) {
       const t = setTimeout(() => notify(""), 2400);
@@ -155,8 +158,8 @@ function App() {
     [library?.albums, records],
   );
   const filtered = useMemo(
-    () => select(tiles, entries, f),
-    [tiles, entries, f],
+    () => select(offline ? tiles.filter(t => !t.record?.remote) : tiles, entries, f),
+    [tiles, entries, f, offline],
   );
   const visible = useMemo(
     () => (seed === undefined ? filtered : shuffle(filtered, seed)),
@@ -178,11 +181,12 @@ function App() {
       });
     return sortByHue(colored, (t) => feat(t)?.avg.h);
   }, [colorView, visible, target, featureMap]);
-  const shown = ordered;
+  const [nearOnly,setNearOnly] = useState(false);
+  const shown = colorView && target && nearOnly ? ordered.slice(0,12) : ordered;
   const saved = tiles.filter((t) => entries.get(t.id)?.saved).length;
   const pageCount = Math.ceil(shown.length / PAGE_SIZE);
   const page = Math.max(0, Math.min(pageIndex, pageCount - 1));
-  useEffect(() => setPageIndex(0), [f, seed, colorView, target]);
+  useEffect(() => setPageIndex(0), [f, seed, colorView, target, offline, nearOnly]);
   function turnPage(index: number) {
     setPageIndex(index);
     window.scrollTo(0, 0);
@@ -221,6 +225,9 @@ function App() {
     if (next) show(next, step === 0 || (!!detail && random));
   }
   function reset(onlySaved = false) {
+    setOffline(false);
+    setNearOnly(false);
+    setTarget(undefined);
     filter({ ...filters, onlySaved });
     setSeed(undefined);
     setDuel(false);
@@ -262,10 +269,10 @@ function App() {
               Sleeve Garden
             </button>
             <nav>
-              <button aria-pressed={!f.onlySaved} onClick={() => reset()}>
+              <button aria-pressed={!f.onlySaved && !colorView && !duel} onClick={() => reset()}>
                 画廊<sup>{tiles.length}</sup>
               </button>
-              <button aria-pressed={f.onlySaved} onClick={() => reset(true)}>
+              <button aria-pressed={f.onlySaved && !colorView && !duel} onClick={() => reset(true)}>
                 我的收藏<sup>{saved}</sup>
               </button>
               <button
@@ -290,6 +297,7 @@ function App() {
                 <Swords />
                 对决
               </button>
+              <button onClick={() => setRooms(true)}>展厅</button>
               <button disabled={!shown.length} onClick={() => move(0)}>
                 <Dices />
                 随机发现
@@ -401,15 +409,20 @@ function App() {
                 className={s.icon}
                 aria-label="沉浸模式"
                 title="沉浸模式"
-                onClick={() => immerse(true)}
+                onClick={() => {setDuel(false); immerse(true)}}
               >
                 <Maximize2 />
               </button>
             </div>
           </div>
+          {!colorView && records && <div className={s.scope}>
+            <button aria-pressed={!offline} onClick={() => setOffline(false)}>全部目录 <span>{tiles.length}</span></button>
+            <button aria-pressed={offline} onClick={() => setOffline(true)}>本地封面 <span>{tiles.filter(t => !t.record?.remote).length}</span></button>
+            <span>{offline ? "仅内置与本机导入" : "远程封面按需加载"}</span>
+          </div>}
           {active && (
             <div className={s.applied}>
-              {shown.length} 张封面{" "}
+              {shown.length} 条记录{" "}
               {fine.map((v) => (
                 <span key={v}>{v}</span>
               ))}
@@ -430,10 +443,11 @@ function App() {
                   />
                   按颜色寻找封面
                 </label>
+                {target && <button className={nearOnly ? s.primary : undefined} aria-pressed={nearOnly} onClick={()=>setNearOnly(!nearOnly)}>最接近的 12 张</button>}
                 {target && (
                   <button
                     aria-label="清除颜色"
-                    onClick={() => setTarget(undefined)}
+                    onClick={() => {setTarget(undefined); setNearOnly(false)}}
                   >
                     <X />
                     清除颜色
@@ -477,7 +491,7 @@ function App() {
       )}
       {duel ? (
         <Duel
-          tiles={tiles}
+          tiles={visible}
           judgments={library?.judgments ?? []}
           judge={(l, r, p) => db.judge(l, r, p).catch(() => notify(failure))}
           undo={() => db.undoJudge().catch(() => notify(failure))}
@@ -549,7 +563,7 @@ function App() {
           </button>
         </div>
       )}
-      {!visible.length && (
+      {!shown.length && (
         <div className={s.empty}>
           {!records ? (
             "正在整理封面…"
@@ -609,6 +623,7 @@ function App() {
           {notice}
         </div>
       )}
+      {rooms && <Rooms tiles={tiles} entries={entries} open={show} close={()=>setRooms(false)} />}
       {detail && (
         <Detail
           key={detail.id}

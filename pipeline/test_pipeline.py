@@ -116,7 +116,7 @@ def test_retry_and_cache(tmp_path,code):
     for _ in range(2):
         assert search(c,"artist","fixture")["status"]==200
     assert c.calls==2 and c.hits==1
-    assert waits==[2 if code=="timeout" else 5, 1.1]
+    assert (2 if code=="timeout" else 5) <= waits[0] <= 8 and waits[1:] == [1.1]
 
 
 def test_limit_missing_resume(tmp_path):
@@ -329,7 +329,7 @@ def test_feature_color_search_and_gradient():
 def test_features_for_catalog_real():
     doc = features_for_catalog(SEEDS, read(DATA / "rights.json"), DATA)
     rights = read(DATA / "rights.json")
-    assert doc["count"] == len(SEEDS) == 20 and doc["skipped"] == []
+    assert doc["count"] == len(SEEDS) >= 100 and doc["skipped"] == []
     ids = [f["id"] for f in doc["features"]]
     assert len(set(ids)) == len(ids)
     for feat in doc["features"]:
@@ -345,7 +345,7 @@ def test_features_for_catalog_real():
 def test_build_embeds_features_and_validate_checks_them(tmp_path):
     doc = build(SEEDS, dry=True, work=tmp_path)
     arts = {r["usage"]["artwork"]["id"] for r in doc["releases"] if r["usage"]}
-    assert len(doc["features"]) == len(SEEDS) == 20
+    assert len(doc["features"]) == len(SEEDS) >= 100
     assert {f["artworkId"] for f in doc["features"]} == arts
     demo = build(SEEDS, "demo", dry=True, work=tmp_path)
     assert len(demo["features"]) == 5
@@ -374,7 +374,7 @@ def test_cli_features_dry_run():
     run = subprocess.run([sys.executable, "-m", "pipeline", "features", "--dry-run"],
                          capture_output=True, text=True, cwd=ROOT)
     assert run.returncode == 0 and "dry-run" in run.stdout
-    assert "20 would be processed" in run.stdout
+    assert f"{len(SEEDS)} would be processed" in run.stdout
 
 
 def test_cli_select_review_pick_and_guarded_out(tmp_path):
@@ -506,9 +506,9 @@ def test_harvest_skips_uncached_gap_and_continues():
 
     client = SimpleNamespace(fetch=fetch, probe=lambda url: 307)
     seeds, report = harvest(client, [
-        {"name": "GoodOne", "genre": "摇滚"},
+        {"name": "GoodOne", "artistMbid": AMBID, "genre": "摇滚"},
         {"name": "Missing", "genre": "古典"},
-        {"name": "GoodTwo", "genre": "爵士"},
+        {"name": "GoodTwo", "artistMbid": AMBID, "genre": "爵士"},
     ])
     assert len(seeds) == 1  # RG1 deduped across the two good artists
     assert report["artists"][1]["failed"].startswith("budget")

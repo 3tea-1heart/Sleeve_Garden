@@ -36,7 +36,7 @@ def save_batch(work, doc, stamp=None):
     Old batches are kept; the newest file holds the cumulative state after
     the latest run. Batch files are private workspace records, never public
     catalog input."""
-    stamp = stamp or datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    stamp = stamp or datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f")
     name = f"releases-{doc['artist']}-{stamp}.json"
     path = Path(work) / "batches" / name
     save(path, dict(doc, batch=name, generated=datetime.now(timezone.utc).isoformat()))
@@ -115,8 +115,9 @@ def normalize(item, rights):
         a = rights[ref]
         art = dict(id="front-" + key, role="front", artwork=dict(
             id="cover-" + ref, src="covers/" + a["file"], sha256=a["sha256"], license=a["license"],
-            source=dict(id="commons-" + ref, url=a["url"], fetched=a["fetched"]),
-            creator=dict(id=identity("credit", a["creator"]), name=a["creator"]),
+            source=dict(id=("bumpfoot-" if a.get("attribution") else "commons-") + ref, url=a["url"], fetched=a["fetched"]),
+            creator=(dict(id=identity("credit", a["creator"]), name=a["creator"]) if a["creator"] else None),
+            **({"attribution": a["attribution"]} if a.get("attribution") else {}),
             rights={k: a[k] for k in ("display", "process", "redistribute", "ml")}))
     remote = None
     if item.get("remote"):
@@ -153,10 +154,21 @@ def validate(doc):
             raise ValueError("inconsistent artwork availability")
         if bool(r["remote"]) != (r["availability"] == "remote"):
             raise ValueError("inconsistent remote artwork")
+        if r["remote"]:
+            rg = group["mbid"]
+            caa = f"https://coverartarchive.org/release-group/{rg}"
+            if (not rg or r["mbid"] or r["remote"]["url"] != caa + "/front-500"
+                    or r["remote"]["source"]["url"] != caa
+                    or r["source"]["url"] != f"https://musicbrainz.org/release-group/{rg}"):
+                raise ValueError("inconsistent release-group link")
+        if r["usage"]:
+            art = r["usage"]["artwork"]
+            if not art["creator"] and not art.get("attribution", "").strip():
+                raise ValueError("missing attribution")
         if not r["title"].strip() or any(not a["name"].strip() for a in r["artists"]):
             raise ValueError("empty name")
     if "features" in doc:
-        artwork = {r["usage"]["artwork"]["id"] for r in doc["releases"] if r["usage"]}
+        artwork = {r["usage"]["artwork"]["id"]: r["usage"]["artwork"] for r in doc["releases"] if r["usage"]}
         feats = set()
         for feat in doc["features"]:
             if feat["id"] in feats:
@@ -164,6 +176,10 @@ def validate(doc):
             feats.add(feat["id"])
             if feat["artworkId"] not in artwork:
                 raise ValueError(f"feature references unknown artwork {feat['artworkId']}")
+            art = artwork[feat["artworkId"]]
+            if (not art["rights"]["process"] or art["sha256"] != feat["sha256"]
+                    or art["src"] != feat["file"]):
+                raise ValueError("unauthorized or stale feature")
 
 
 def persist(doc, path):

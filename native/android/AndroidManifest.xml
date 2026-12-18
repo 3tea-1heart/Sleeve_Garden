@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.threetea.sleevegarden" android:versionCode="2" android:versionName="0.2.0">
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <application android:label="Sleeve Garden" android:theme="@android:style/Theme.Material.Light.NoActionBar"
+      android:icon="@drawable/garden" android:allowBackup="false" android:usesCleartextTraffic="false">
+    <activity android:name=".Garden" android:exported="true" android:windowSoftInputMode="adjustResize"
+        android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|uiMode">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

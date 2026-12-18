@@ -35,7 +35,7 @@ export interface Judgment {
 /** Replay every non-skip judgment into a rating table, sorted high to low. */
 export function rankings(judgments: Judgment[]): [string, number][] {
   const ratings = new Map<string, number>();
-  for (const j of judgments) {
+  for (const j of [...judgments].sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id))) {
     if (j.pick !== "skip") apply(ratings, j.left, j.right, j.pick);
   }
   return [...ratings.entries()].sort((a, b) => b[1] - a[1]);

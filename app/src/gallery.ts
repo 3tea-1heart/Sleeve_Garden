@@ -40,6 +40,12 @@ export const filters = {
   onlySaved: false,
 };
 export const decade = (year: string) => (year ? year.slice(0, 3) + "0" : "");
+const aliases: Record<string, string> = {
+  "a7f7df4a-77d8-4f12-8acd-5c60c93f4de8": "坂本龍一 坂本龙一",
+  "3a605eba-b6a1-4298-855d-b3033df0bf8b": "幾何学模様 几何学模样",
+  "5089b746-7612-4a13-9153-33ff2560e161": "少年ナイフ",
+  "d0f25f16-7782-42e8-8047-c16a1cb2b450": "フィッシュマンズ",
+};
 const clean = (str: string) =>
   str.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
 export function select(
@@ -62,6 +68,9 @@ export function select(
         tile.year,
         tile.record?.edition,
         tile.record?.genre,
+        tile.record?.mbid,
+        tile.record?.group.mbid,
+        ...(tile.record?.artists.map(a => aliases[a.mbid ?? ""]) ?? []),
         ...(entry?.tags ?? []),
       ].join(" "),
     );

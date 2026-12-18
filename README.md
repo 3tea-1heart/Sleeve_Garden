@@ -1,8 +1,22 @@
 # Sleeve Garden · 唱片封面的分岔花园
 
+## 0.2 · 私人展厅与本机客户端
+
+点「展厅 → 新建展厅」，搜索或从收藏中选取封面，拖动把手或使用箭头编排，保存展厅标题、前言、注释、列数和底色。导出 JSON 会携带全部展厅。旧备份可以继续导入。进入「色彩」选定目标颜色后，打开「最接近的 12 张」，随机发现将只从当前筛选后的相近封面抽取。
+
+[Windows 单文件与 Android APK 使用、构建和签名说明](docs/CLIENTS.md) · [客户端架构](docs/adr/0005-portable-clients.md)。客户端构建产物保存在本机 workspace/releases，仓库只跟踪源码及公共目录。
+
 从一张封面走进一张专辑。浏览小型图像档案、随机发现音乐、保存私藏、写下判断并带走自己的数据。
 
-本地可用版 0.1.0。内置 20 张逐项授权的本地封面，以及上千张来自 MusicBrainz（CC0 元数据）+ Cover Art Archive（远程热链）的专辑封面。无需账号、API key 或线上数据库。网络只用于主动打开的音乐链接、远程封面热链、可选元数据采集和首次安装工具。
+本机试用版共 3777 条目录记录。110 张封面随包提供，3667 条发行组使用 CAA 远程预览。全部目录默认开放，点「本地封面」只看内置和自己导入的图。搜索 `Bump Foot 日本独立`、`postom` 或 `Fishmans ORANGE` 试试。无需注册。远程图片和外部平台链接需要联网。
+
+已打包时可解压 workspace/releases/Sleeve-Garden-preview.zip 并双击 Start-Garden.cmd，需 Node.js 24。如本机服务已运行，直接访问 [本机画廊](http://127.0.0.1:5173/)。重新打包请先 build 和 validate，再运行以下命令。
+
+```powershell
+$env:PAGES_BASE='./'
+npm --prefix app run build
+.\.venv\Scripts\python.exe -m pipeline.package
+```
 
 ![本地 Chrome 实拍的浅色画廊](docs/gallery.png)
 
@@ -42,11 +56,11 @@ macOS 或 Linux 将解释器路径换为 .venv/bin/python。公共目录来自�
 - 「色彩」视图按平均色相把封面排成渐变，顶部色带可点击直达；用取色器选一种颜色，画廊就按色彩距离重新排序。详情页显示主色色块与 HSV 数值。特征离线计算，仅来自允许处理的公开封面（远程热链封面不参与色彩排序）。
 - 「对决」随机亮出两张封面，凭直觉选一张，本地 Elo 排行榜会更新并保存原始选择记录，可撤销、可跳过。排行榜条目可点开档案。
 - 「导入与备份」可以添加有权使用的本地封面。支持 JPEG、PNG、WebP，每张最多 4 MiB 和 2500 万像素。专辑名必填。详情页可二次确认移除本地条目及其记录。
-- 导出 JSON 包含收藏、评分、标签、笔记、更新时间和个人图片原始内容，未加密。不要把备份提交到仓库。导入前先校验文件和图片，用户确认合并后同 ID 以导入值为准，其他 ID 保留。公共图像不随备份复制。清站点数据、隐私窗口关闭或存储回收都有丢失风险。
+- 导出 JSON 包含收藏、评分、标签、笔记、原始对决事件、更新时间和个人图片原始内容，未加密。不要把备份提交到仓库。导入前先校验文件和图片，用户确认合并后同 ID 以导入值为准，其他 ID 保留。公共图像不随备份复制。清站点数据、隐私窗口关闭或存储回收都有丢失风险。
 
 ## 数据和扩展
 
-详见 [整理说明](docs/PIPELINE.md)。最短操作是把已核验的图片放进 data/covers，更新 data/rights.json 和 data/seeds.json，执行 build 及 validate。批量采集内置目录用 `python -m pipeline harvest`（读 data/artists.json，写 data/bulk.json，远程热链 CAA 封面）。仅自用请选择网页导入，或把自定义 JSON 放在 workspace 下并用 personal 模式运行。切勿把个人数据放入 workspace/public。
+详见 [整理说明](docs/PIPELINE.md)。最短操作是把已核验的图片放进 data/covers，更新 data/rights.json 和 data/seeds.json，执行 build 及 validate。设置 SG_CONTACT 后运行 `python -m pipeline harvest --mode personal --quota 30 --per-artist 2`，按组自动增量写入 data/bulk.json。完成后重新 build 和 validate。仅自用请选择网页导入，或把自定义 JSON 放在 workspace 下并用 personal 模式运行。切勿把个人数据放入 workspace/public。
 
 - app/src/model.ts 是公共契约，改动后运行 npm --prefix app run schema 并复核 schemas/catalog.schema.json。Python 和 TypeScript 对同一批导出数据运行测试。
 - app/src/gallery.ts 处理筛选、打乱和显示映射，library.ts 管本地迁移与备份，Panels.tsx 管详情和导入，main.tsx 管导航与画廊。
@@ -75,4 +89,4 @@ npm --prefix app run e2e
 
 ## 许可
 
-项目代码使用 [MIT](LICENSE)。本地图片单独适用 data/rights.json 的逐项许可，保留原始作者、链接与许可，部分为 Wikimedia Commons 等比例缩略图。远程封面热链自 Cover Art Archive、元数据来自 MusicBrainz（CC0），不下载、不转存、不重新分发；有 CAA 封面记录不代表获准使用。公开构建输出 NOTICES.txt，含本地封面和前端依赖署名。请勿把音乐资料或图片视作 MIT 素材。音乐平台商标及内容归相应权利人。
+项目代码使用 [MIT](LICENSE)。本地图片单独适用 data/rights.json 的逐项许可，保留原始作者、链接与许可，部分为 Wikimedia Commons 等比例缩略图。Bump Foot 发行材料含 CC BY-NC-SA 4.0 限制，仅限非商业用途。远程封面热链自 Cover Art Archive、元数据来自 MusicBrainz（CC0），不下载、不转存、不重新分发；有 CAA 封面记录不代表获准使用。公开构建输出 NOTICES.txt，含本地封面和前端依赖署名。请勿把音乐资料或图片视作 MIT 素材。音乐平台商标及内容归相应权利人。

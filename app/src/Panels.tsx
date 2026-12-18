@@ -87,6 +87,7 @@ export function Cover({
     <img
       loading={large ? "eager" : "lazy"}
       decoding="async"
+      referrerPolicy="no-referrer"
       src={tile.image}
       alt={tile.title + " 封面"}
       onError={() => setBroken(true)}
@@ -259,7 +260,8 @@ export function Detail({
           <div className={s.credits}>
             {art && (
               <div>
-                封面　{art.creator.name} ·{" "}
+                {art.creator ? "封面　" + art.creator.name : "未单列美术作者"}
+                {art.attribution && " · 发行署名　" + art.attribution} ·{" "}
                 <a href={art.source.url} target="_blank" rel="noreferrer">
                   图源与署名
                 </a>{" "}
@@ -279,19 +281,19 @@ export function Detail({
                 <a href={r.remote.source.url} target="_blank" rel="noreferrer">
                   Cover Art Archive
                 </a>
-                　·　远程热链，未下载
+                　·　远程预览 · 未核实图片授权
               </div>
             )}
             {r ? (
               <div>
                 <a href={r.source.url} target="_blank" rel="noreferrer">
-                  {r.mbid
+                  {r.source.url.startsWith("https://musicbrainz.org/release/")
                     ? "MusicBrainz 发行版本"
                     : r.remote
                       ? "MusicBrainz 发行组"
                       : "发行资料"}
                 </a>
-                {r.group.mbid && (
+                {r.group.mbid && !r.remote && (
                   <>
                     {" "}
                     ·{" "}
@@ -307,7 +309,8 @@ export function Detail({
                   </>
                 )}{" "}
                 · 核对于 {r.source.fetched}
-                {r.mbid && <div>MBID　{r.mbid}</div>}
+                {r.mbid && <div><a href={"https://musicbrainz.org/release/" + r.mbid} target="_blank" rel="noreferrer">发行 MBID　{r.mbid}</a></div>}
+                {r.remote && <div>发行组 MBID　{r.group.mbid}</div>}
               </div>
             ) : (
               <span>本机私藏 · 不会上传图片</span>
@@ -460,7 +463,7 @@ export function DataPanel({
         {pending && (
           <div className={s.confirm}>
             含 {pending.entries.length} 条记录、{pending.albums.length}{" "}
-            张本地图片。同一 ID 的数据会被覆盖，其他数据保留。
+            张本地图片、{pending.judgments?.length ?? 0} 次对决、{pending.exhibitions?.length ?? 0} 个展厅。同一 ID 的数据会被覆盖，其他数据保留。
             <div className={s.actions}>
               <button
                 disabled={busy}

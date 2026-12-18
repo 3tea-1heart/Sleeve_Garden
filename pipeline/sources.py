@@ -2,6 +2,8 @@
 import hashlib
 import json
 import time
+import random
+import unicodedata
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -29,12 +31,32 @@ class Client:
         self.get, self.sleep = get, sleep
         self.calls = self.hits = 0
         self.events = []
+        self.paused = set()
 
     def fetch(self, url):
-        path = self.cache / (hashlib.sha256(url.encode()).hexdigest() + ".json")
+        return self._request(url, False)
+
+    def probe(self, url):
+        """A redirect is a lead only. Never follow it to image bytes."""
+        return self._request(url, True)["status"]
+
+    def _request(self, url, probe):
+        path = self.cache / (hashlib.sha256(url.encode()).hexdigest() + (".probe" if probe else ".json"))
         if path.exists() and not self.refresh:
-            self.hits += 1
-            return json.loads(path.read_text(encoding="utf8"))
+            try:
+                cached = json.loads(path.read_text(encoding="utf8"))
+                valid = (isinstance(cached, dict) and cached.get("url") == url
+                         and cached.get("fetched") and cached.get("status") in
+                         ((200, 301, 302, 303, 307, 308, 404) if probe else (200, 404))
+                         and (probe or "body" in cached))
+                if valid:
+                    self.hits += 1
+                    return cached
+            except (UnicodeError, json.JSONDecodeError):
+                pass
+        host = urlsplit(url).hostname
+        if host in self.paused:
+            raise RuntimeError(f"paused until next run: {host}")
         target = url
         attempts = redirects = 0
         while True:
@@ -48,7 +70,7 @@ class Client:
                 response = self.get(target, headers=self.headers, timeout=(5, 15), allow_redirects=False)
                 code = response.status_code
                 self.events.append([url, code])
-                if code in (301, 302, 303, 307, 308):
+                if not probe and code in (301, 302, 303, 307, 308):
                     target = urljoin(target, response.headers["Location"])
                     parsed = urlsplit(target)
                     host = parsed.hostname or ""
@@ -58,9 +80,11 @@ class Client:
                              or host.endswith(".archive.org"))):
                         raise ValueError("unexpected redirect")
                     continue
-                if code in (200, 404):
+                if code in (200, 404) or (probe and code in (301, 302, 303, 307, 308)):
                     record = {"url": url, "fetched": datetime.now(timezone.utc).date().isoformat(),
-                              "status": code, "body": response.json() if code == 200 else None}
+                              "status": code}
+                    if not probe:
+                        record["body"] = response.json() if code == 200 else None
                     path.parent.mkdir(parents=True, exist_ok=True)
                     tmp = path.with_suffix(".tmp")
                     tmp.write_text(json.dumps(record, ensure_ascii=False), encoding="utf8")
@@ -71,58 +95,17 @@ class Client:
                     raise ValueError("unexpected HTTP response")
                 retry = response.headers.get("Retry-After")
                 if retry:
-                    delay = float(retry) if retry.isdecimal() else parsedate_to_datetime(retry).timestamp() - time.time()
+                    try:
+                        delay = float(retry) if retry.isdecimal() else parsedate_to_datetime(retry).timestamp() - time.time()
+                    except (TypeError, ValueError, OverflowError):
+                        delay = 0
             except (requests.Timeout, requests.ConnectionError) as exc:
                 self.events.append([url, type(exc).__name__])
             attempts += 1
             if attempts >= 3 or delay > 60:
-                raise RuntimeError(f"retry later: {url}")
-            self.sleep(max(delay, 2 ** attempts))
-
-    def probe(self, url):
-        """Status code of a URL without following redirects, cached like fetch.
-
-        Used for the Cover Art Archive: a 3xx means the front image exists and
-        404 means it does not. Avoiding the redirect keeps us off archive.org's
-        index.json, which is far slower than a simple existence check."""
-        path = self.cache / (hashlib.sha256(url.encode()).hexdigest() + ".probe")
-        if path.exists() and not self.refresh:
-            self.hits += 1
-            return json.loads(path.read_text(encoding="utf8"))["status"]
-        attempts = 0
-        while True:
-            if self.calls >= self.budget:
-                raise BudgetExceeded(f"request budget {self.budget} exhausted")
-            if self.calls:
-                self.sleep(1.1)
-            self.calls += 1
-            delay = 0
-            try:
-                response = self.get(url, headers=self.headers, timeout=(5, 15),
-                                    allow_redirects=False)
-                code = response.status_code
-                self.events.append([url, code])
-                if code in (200, 301, 302, 303, 307, 308, 404):
-                    record = {"url": url, "status": code,
-                              "fetched": datetime.now(timezone.utc).date().isoformat()}
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    tmp = path.with_suffix(".tmp")
-                    tmp.write_text(json.dumps(record, ensure_ascii=False), encoding="utf8")
-                    tmp.replace(path)
-                    return code
-                if code not in (429, 500, 502, 503, 504):
-                    response.raise_for_status()
-                    raise ValueError("unexpected HTTP response")
-                retry = response.headers.get("Retry-After")
-                if retry:
-                    delay = (float(retry) if retry.isdecimal()
-                             else parsedate_to_datetime(retry).timestamp() - time.time())
-            except (requests.Timeout, requests.ConnectionError) as exc:
-                self.events.append([url, type(exc).__name__])
-            attempts += 1
-            if attempts >= 3 or delay > 60:
-                raise RuntimeError(f"retry later: {url}")
-            self.sleep(max(delay, 2 ** attempts))
+                self.paused.add(host)
+                raise RuntimeError(f"retry later: {url} ({self.events[-1][1]})")
+            self.sleep(max(delay, 2 ** attempts) + random.uniform(1, 3))
 
 
 def search(client, entity, query, limit=5):
@@ -186,7 +169,7 @@ def artist_releases(client, artist_mbid, offset=0, limit=100):
         raise ValueError("page size must be 1..100")
     url = (MB + "release?" + urlencode({"artist": mid, "fmt": "json",
                                         "limit": limit, "offset": offset,
-                                        "inc": "release-groups"}))
+                                        "inc": "artists release-groups"}))
     raw = client.fetch(url)
     body = raw["body"] or {}
     if not isinstance(body, dict) or not isinstance(body.get("releases"), list):
@@ -275,11 +258,11 @@ def album_groups(client, artist_mbid, offset=0, limit=100):
 
 
 def remote_seed(artist_mbid, artist_name, group, genre, fetched):
-    """One remote seed entry for an album release-group. The cover is hotlinked
+    """One remote seed entry for an album release-group. Only record a pointer
     from the Cover Art Archive, never downloaded, and the metadata comes from
     MusicBrainz (CC0). `date` is the group's first release date."""
     rg = group["id"]
-    title = group.get("title") or "?"
+    title = group["title"]
     first = group.get("first-release-date") or None
     return dict(
         id="mb-" + rg, group="mb-" + rg, title=title, artist=artist_name,
@@ -290,70 +273,82 @@ def remote_seed(artist_mbid, artist_name, group, genre, fetched):
         remote=dict(url=CAA_RG + rg + "/front-500", source=CAA_RG + rg))
 
 
-def harvest(client, roster, limit=0, per_artist=0):
-    """Collect album release-groups with a front cover for a roster of artists.
-    Returns (seed entries, report). The client cache makes re-runs resume where
-    they stopped: completed searches, browses and cover checks are served from
-    cache, only missing items hit the network again.
+def resolve_artist(client, entry):
+    if entry.get("artistMbid"):
+        return str(UUID(entry["artistMbid"])), entry.get("canonicalName") or entry["name"]
+    # Optional fallback for a new name. Do not accept a fuzzy top hit.
+    def norm(name):
+        return unicodedata.normalize("NFKC", name).strip().casefold()
+    if entry.get("wikidata"):
+        qid = entry["wikidata"]
+        if not (qid.startswith("Q") and qid[1:].isascii() and qid[1:].isdigit()):
+            raise ValueError("invalid Wikidata item")
+        resource = "https://www.wikidata.org/wiki/" + qid
+        raw = client.fetch(MB + "url?resource=" + resource + "&inc=artist-rels&fmt=json")
+        body = raw["body"] or {}
+        links = [r["artist"] for r in body.get("relations", [])
+                 if r.get("type") == "wikidata" and r.get("artist") and not r.get("ended")]
+        if body.get("resource") != resource or len(links) != 1:
+            raise ValueError("ambiguous Wikidata item")
+        return str(UUID(links[0]["id"])), links[0]["name"]
+    rows = search_artist(client, entry["name"], limit=25)
+    if not rows:
+        raise ValueError("artist not found")
+    exact = [a for a in rows if norm(a["name"]) == norm(entry["name"])]
+    if len(exact) != 1 or len(rows) == 25:
+        raise ValueError("artist ambiguous or inexact, pin artistMbid")
+    return str(UUID(exact[0]["id"])), exact[0]["name"]
 
-    `per_artist` caps how many albums one artist contributes (0 = no cap), so a
-    few prolific artists cannot crowd out the rest of the roster."""
-    seeds, seen = [], set()
-    report = {"artists": [], "total": 0, "withCover": 0, "noCover": 0}
-    for entry in roster:
-        rec = dict(name=entry.get("name"), genre=entry.get("genre"),
-                   artistMbid=None, groups=0, added=0, failed=None)
+
+def harvest(client, roster, limit=0, per_artist=0, known=()):
+    """Replay cached pages and probes. Caps count only new release groups."""
+    if min(limit, per_artist) < 0:
+        raise ValueError("caps must be non-negative")
+    seeds, seen = [], set(known)
+    report = {"artists": [], "noCover": 0, "known": 0, "remaining": 0}
+    for index, entry in enumerate(roster):
+        if limit and len(seeds) >= limit:
+            report["remaining"] = len(roster) - index
+            break
+        rec = dict(name=entry["name"], genre=entry.get("genre"), artistMbid=None,
+                   pinned=bool(entry.get("artistMbid")), groups=0, added=0,
+                   offset=0, pendingGroup=None, failed=None, stop="exhausted")
+        report["artists"].append(rec)
         try:
-            artists = search_artist(client, entry["name"])
-            if not artists:
-                rec["failed"] = "artist not found"
-                report["artists"].append(rec)
-                continue
-            best = artists[0]
-            name = best.get("name") or entry["name"]
-            rec["artistMbid"] = best["id"]
-            rec["name"] = name
-            offset, total, fetched = 0, None, None
+            mid, name = resolve_artist(client, entry)
+            rec.update(artistMbid=mid, name=name)
             while True:
-                if limit and len(seeds) >= limit:
-                    break
-                groups, meta = album_groups(client, best["id"], offset=offset)
-                fetched = meta["fetched"]
-                if total is None:
-                    total = meta["count"]
+                groups, meta = album_groups(client, mid, offset=rec["offset"])
                 for g in groups:
-                    if limit and len(seeds) >= limit:
-                        break
-                    if per_artist and rec["added"] >= per_artist:
-                        break
-                    rg = g.get("id")
+                    rg = str(UUID(g["id"]))
                     rec["groups"] += 1
-                    if not rg or rg in seen:
+                    if rg in seen:
+                        report["known"] += 1
                         continue
+                    rec["pendingGroup"] = rg
                     status = client.probe(CAA_RG + rg + "/front-500")
                     if status in (200, 301, 302, 303, 307, 308):
-                        seen.add(rg)
-                        seeds.append(remote_seed(best["id"], name, g, entry.get("genre"), fetched))
+                        seeds.append(remote_seed(mid, name, g, entry.get("genre"), meta["fetched"]))
                         rec["added"] += 1
                     else:
                         report["noCover"] += 1
-                if per_artist and rec["added"] >= per_artist:
+                    rec["pendingGroup"] = None
+                    seen.add(rg)
+                    if (limit and len(seeds) >= limit) or (per_artist and rec["added"] >= per_artist):
+                        rec["stop"] = "cap"
+                        break
+                if rec["stop"] == "cap" or not groups:
                     break
-                if not groups or (total is not None and offset + 100 >= total):
+                if meta["count"] is not None and rec["offset"] + 100 >= meta["count"]:
                     break
-                if limit and len(seeds) >= limit:
-                    break
-                offset += 100
+                rec["offset"] += 100
         except BudgetExceeded as exc:
-            # A cache miss under a spent budget means this artist was never
-            # fetched. Skip it and keep going: later artists may still be in
-            # the cache, and a resumable re-run must not stop at the first gap.
-            rec["failed"] = "budget: %s" % exc
-            report["artists"].append(rec)
-            continue
-        except (RuntimeError, ValueError) as exc:
-            rec["failed"] = str(exc)[:200]
-        report["artists"].append(rec)
-    report["total"] = len(seeds)
-    report["withCover"] = len(seeds)
+            rec.update(stop="budget", failed=f"budget: {exc}")
+        except (RuntimeError, ValueError, KeyError, requests.RequestException) as exc:
+            rec.update(stop="error", failed=str(exc)[:220])
+    failures = sum(bool(a["failed"]) for a in report["artists"])
+    capped = any(a["stop"] == "cap" for a in report["artists"])
+    report.update(total=len(seeds), withCover=len(seeds), failed=failures,
+                  status=("partial" if seeds else "failed") if failures else
+                         ("limited" if capped else "complete"))
     return seeds, report

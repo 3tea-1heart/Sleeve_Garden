@@ -7,6 +7,7 @@ from uuid import UUID
 
 from .catalog import (DATA, ROOT, WORK, build, compare_candidates, format_batch, read,
                       read_batch, save, save_batch, select_mbids, validate)
+from .growth import history, missing_artists, run_harvest
 from .features import features_for_catalog
 from .sources import Client, collect_releases, harvest, lookup, search
 
@@ -14,11 +15,12 @@ from .sources import Client, collect_releases, harvest, lookup, search
 def main():
     p = argparse.ArgumentParser(description="Sleeve Garden · reviewed static collections")
     p.add_argument("action", choices=["build", "validate", "search", "collect", "releases",
-                                      "select", "features", "harvest"])
+                                      "select", "features", "harvest", "history"])
     p.add_argument("--mode", choices=["demo", "personal", "public"], default="public")
     p.add_argument("--seed", type=Path, default=DATA / "seeds.json")
     p.add_argument("--entity", choices=["artist", "release", "release-group"], default="release")
     p.add_argument("--query")
+    p.add_argument("--id", help="history: stable catalog ID")
     p.add_argument("--artist", metavar="MBID",
                    help="releases: verified artist MBID to browse, e.g. from a reviewed seed")
     p.add_argument("--pages", type=int, default=0, metavar="0..100",
@@ -31,8 +33,10 @@ def main():
     p.add_argument("--compare", action="store_true",
                    help="select: flag candidates already in data/seeds.json")
     p.add_argument("--budget", type=int, default=6, choices=range(0, 31), metavar="0..30")
-    p.add_argument("--quota", type=int, default=2000, metavar="0..10000",
+    p.add_argument("--quota", type=int, default=30, metavar="0..300",
                    help="harvest: request budget for one run, larger than --budget")
+    p.add_argument("--fill-gaps", action="store_true", help="harvest: only unrepresented artists")
+    p.add_argument("--resume", type=Path, help="harvest: continue pending artists from a prior report")
     p.add_argument("--roster", type=Path, default=DATA / "artists.json",
                    help="harvest: JSON list of {name, genre} artists")
     p.add_argument("--limit", type=int, default=0,
@@ -106,30 +110,34 @@ def main():
         elif args.action == "harvest":
             if args.mode != "personal":
                 p.error("use --mode personal for network access")
-            roster = read(args.roster)
+            roster = read(args.resume)["retry"] if args.resume else read(args.roster)
+            if args.fill_gaps:
+                roster = missing_artists(roster)
             if not isinstance(roster, list) or not all(
                     isinstance(e, dict) and e.get("name") for e in roster):
                 p.error("roster must be a list of {name, genre} objects")
-            out = (args.out or (DATA / "bulk.json")).resolve()
-            if out != (DATA / "bulk.json").resolve():
-                if not out.is_relative_to(WORK.resolve()):
-                    p.error("--out must be data/bulk.json or inside workspace")
-                for reserved in ("public", "demo"):
-                    if out.is_relative_to((WORK / reserved).resolve()):
-                        p.error(f"--out must not point into workspace/{reserved}")
-            if not 0 <= args.quota <= 10000:
-                p.error("--quota must be between 0 and 10000")
+            out = args.out.resolve() if args.out else None
+            if out and (not out.is_relative_to(WORK.resolve()) or out.suffix != ".json"
+                        or out.relative_to(WORK.resolve()).parts[0].lower() in
+                        {"public", "personal", "demo", "reports", "batches", "cache"}):
+                p.error("--out must be a private workspace JSON outside reserved folders")
+            if not 0 <= args.quota <= 300 or min(args.limit, args.per_artist) < 0:
+                p.error("quota must be 0..300 and caps non-negative")
             if args.dry_run:
                 print(f"network disabled · {len(roster)} artists · quota {args.quota} · "
-                      f"limit {args.limit or 'none'}")
+                      f"target {out or 'incremental bulk.json'}")
                 return 0
             client = Client(WORK / "cache", os.getenv("SG_CONTACT", ""), args.quota, args.refresh)
-            seeds, rep = harvest(client, roster, args.limit, args.per_artist)
-            save(out, seeds)
-            save(WORK / "reports" / "harvest.json", rep)
-            report.update(out=str(out), artists=len(rep["artists"]), total=rep["total"],
-                          noCover=rep["noCover"], ok=True)
-            print(f"harvested {rep['total']} albums -> {out}")
+            rep = run_harvest(client, roster, args.limit, args.per_artist, out)
+            report.update({k: rep[k] for k in ("batch", "total", "failed", "status", "before",
+                                               "new", "merged", "after", "sha256", "remaining", "searchRequests", "busyResponses")})
+            report.update(ok=not rep["failed"])
+        elif args.action == "history":
+            if not args.id:
+                p.error("history requires --id")
+            rows = history(args.id, args.mode)
+            print(json.dumps(rows, ensure_ascii=False, indent=2))
+            report.update(count=len(rows), ok=bool(rows))
         elif args.action in ("search","collect"):
             if args.mode != "personal":
                 p.error("use --mode personal for network access")

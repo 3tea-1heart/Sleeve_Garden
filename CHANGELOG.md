@@ -1,5 +1,19 @@
 # 更新记录
 
+## 2026-12-17 · 0.2.0
+
+- 增加多展厅、拖动与按钮排序、展品注释、背景与列数。IndexedDB 升至 v4，JSON 备份兼容旧输入，移除本地图片会清理展厅引用。
+- 颜色目标可限制到距离最近的 12 张。新增桌面和移动端回归用例。
+- 增加回环地址 Windows EXE 和 Android WebView APK 构建工具及本机签名校验。
+
+## 2026-12-15 · 全量试用与增量恢复
+
+- 保留原始 3546 组，新增 121 组、90 张本地图片。共 3777 条，全部 84 个名单 ID 有记录。发行组引用和本地封面分开统计。
+- 固定艺术家 ID，支持 Wikidata、补缺、暂停与重试队列。首次保存批次，校验后追加，提供内容历史。修正对决导入丢失、时间重放、筛选与手机点击问题。
+- 本机验证通过 40 项 pytest、10 项 Vitest、24 项 Playwright，另重复 5 轮手机对决。10000 条合成数据桌面首屏 681 ms、手机模拟 707 ms，均 80 个节点，单轮观测。两个生产路径均通过构建。打包后解压，Chrome 实测查看、收藏和刷新恢复。未部署。
+- 详见 [交接核验](docs/HANDOFF.md)、[本轮状态](docs/PROJECT_STATUS.md) 和 [采集命令](docs/PIPELINE.md)。
+
+
 ## 2026-12-15 · 第六轮 · 上千张内置专辑与封面对决
 
 - 契约新增 `release.remote` 与 `availability: "remote"`：远程封面热链 Cover Art Archive（`front-500`），不下载、不转存、不进 NOTICES 逐项署名；本地 `included` 封面不变。Zod / JSON Schema / Python 三端校验同一不变量（见 [ADR 0003](docs/adr/0003-remote-covers.md)）。

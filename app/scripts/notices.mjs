@@ -10,7 +10,7 @@ const credits = items
     const a = r.usage.artwork;
     return [
       r.title + " — " + r.artists.map((x) => x.name).join(" / "),
-      a.creator.name,
+      [a.creator?.name, a.attribution].filter(Boolean).join(" · "),
       a.source.url,
       a.license + " " + licenses[a.license],
       r.source.url,
@@ -18,7 +18,7 @@ const credits = items
   });
 const notices = [
   "Sleeve Garden · artwork credits / 封面署名",
-  "Original images or proportional Wikimedia Commons thumbnails. No artistic changes. Each artwork retains its own license. No endorsement implied.",
+  "Original images or proportional Wikimedia Commons and Bump Foot thumbnails. Bump Foot releases are for noncommercial use under CC BY-NC-SA 4.0. No artistic changes. Each artwork retains its own license. No endorsement implied.",
   ...credits,
   "Source code",
   read("../LICENSE"),

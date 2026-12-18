@@ -14,7 +14,7 @@ $py = '.\.venv\Scripts\python.exe'
 | --- | --- | --- |
 | demo | 固定名单前五项 → workspace/demo | 小规模排错，与公开版相同的授权门禁 |
 | public | data/seeds.json + data/bulk.json → workspace/public | 唯一供网页构建的目录，需逐项可展示、可分发、校验和匹配；seeds 为逐项授权本地封面，bulk 为远程热链封面 |
-| personal | 自定义 JSON、搜索或 MBID → workspace/personal 或终端 | 不参与网页构建，网络查询只在此模式开放。网页个人图片另存在 IndexedDB |
+| personal | 自定义 JSON、搜索或 MBID → workspace/personal 或终端 | 网络只在此模式开放。harvest 默认将有效增量合并至 bulk，其他个人结果不进入网页。网页个人图片另存在 IndexedDB |
 
 build 的 dry-run 只在内存验证。联网命令的 dry-run 只显示目标和预算，不发请求。非预演命令写入 workspace/reports/{模式}-{操作}.json，同类报告保留最近一次。validate 复查生成的契约与文件哈希。npm run build 再拒绝多余文件和链接文件。仅在干净环境发布，不把工作目录当托管根目录。
 
@@ -33,7 +33,7 @@ $env:SG_CONTACT = Read-Host '输入项目联系网址或联系邮箱'
 
 collect 读取发行 MBID 的 JSON 数组，保序去重。不要传发行组 ID。当前样本仅含 Dummy 的一个版本。读取 MB 核心字段再查 CAA 清单，front 存在记 unverified，缺失记 missing，不下载图片。个人目录输出是候选元数据。每次 collect 只输出本批，不自动累加；历史版本留在工作库里。想合并多批，合并目标数组再跑一次。
 
-单个进程串行运行，间隔至少 1.1 秒。每条网络请求、重试和重定向都消耗预算，默认 6，上限 30。连接和读取超时分别为 5 秒和 15 秒。暂时错误最多尝试三次，退避 2 秒和 4 秒，尊重 Retry-After，超过 60 秒就停止等待下次人工重试。不要同时开多个采集进程。每次请求的 200 或 404 结果按 URL 摘要立即缓存，保存解析前的 JSON 结构及取回日期。断网或预算不足重跑同一命令即可复用。--refresh 会绕过本次读取缓存，用于明确要更新的少量目标。缓存没有自动过期；404 也需显式刷新。
+单个进程串行运行，间隔至少 1.1 秒。每条网络请求、重试和重定向都消耗预算，默认 6，上限 30。连接和读取超时分别为 5 秒和 15 秒。暂时错误最多尝试三次，按 2 秒和 4 秒退避并增加 1 至 3 秒随机等待，尊重 Retry-After，超过 60 秒就停止等待下次人工重试。不要同时开多个采集进程。每次请求的 200 或 404 结果按 URL 摘要立即缓存，保存解析前的 JSON 结构及取回日期。断网或预算不足重跑同一命令即可复用。--refresh 会绕过本次读取缓存，用于明确要更新的少量目标。缓存没有自动过期；404 也需显式刷新。
 
 ## 按艺术家收集发行候选
 
@@ -60,22 +60,25 @@ $env:SG_CONTACT = Read-Host '输入项目联系网址或联系邮箱'
 - `--pick` 是零基序号，重复或无效序号会报错，去重后按勾选顺序输出。不带 `--out` 时只把数组打到终端，可直接重定向。`--dry-run` 只显示不写文件。select 不写报告文件，`--out` 的种子文件和终端清单就是记录。
 - 把生成的种子文件交给 `collect` 精确复核，人工审核通过后才按下一节进入 data/seeds.json。
 
-## 批量采集内置目录（harvest）
-
-`harvest` 从已核实艺术家名单批量采集专辑发行组，生成远程热链封面条目写进 `data/bulk.json`。封面热链 CAA，不下载、不提交到仓库；元数据来自 MusicBrainz（CC0）。见 [ADR 0003](adr/0003-remote-covers.md)。
+## 批量采集与补缺
 
 ```powershell
-$env:SG_CONTACT = Read-Host '输入项目联系网址或联系邮箱'
-& $py -m pipeline harvest --mode personal --quota 3000
-& $py -m pipeline harvest --mode personal --quota 0 --out workspace/bulk-test.json
+$env:SG_CONTACT = 'https://github.com/3tea-1heart/Sleeve_Garden'
+& $py -m pipeline harvest --mode personal --fill-gaps --quota 30 --per-artist 2 --dry-run
+& $py -m pipeline harvest --mode personal --fill-gaps --quota 30 --per-artist 2
+& $py -m pipeline harvest --mode personal --resume workspace/reports/harvest.json --quota 30 --per-artist 2
+& $py -m pipeline harvest --mode personal --quota 0 --out workspace/cache-only.json
+& $py -m pipeline build
+& $py -m pipeline validate
+& $py -m pipeline history --id all-one
 ```
 
-- 输入 `data/artists.json`：`[{ "name": "Aphex Twin", "genre": "电子音乐" }, ...]`。每条艺术家只取相关性第一名，报告记录解析到的名字与 MBID 供核对。
-- 每张专辑 = 一个 album 发行组。流程：查艺术家 MBID → 逐页浏览 `type=album` 发行组 → 用不跟随重定向的 `probe` 判断 CAA `front-500` 是否存在（307 有、404 无）→ 有则生成远程条目。同组不同发行不会被合并（粒度即发行组）。
-- `--quota` 是单次请求预算（默认 2000，上限 10000），比 search / collect 的 `--budget` 大。`--limit` 到指定张数提前停，`--per-artist` 限制每位艺术家贡献的上限（避免个别高产艺术家挤占整个目录），`--dry-run` 只显示名单与预算不发请求。
-- 断线或预算耗尽直接重跑同一条命令：已完成的搜索、浏览与封面探测命中缓存不再发请求，只补缺。`--out` 默认 `data/bulk.json`；测试可写 `workspace/`，拒绝 `workspace/public` 与 `workspace/demo`。缓存缺失的艺术家会被跳过并记入报告的 `failed`，不中断后续艺术家。
-- 每次运行重写完整 `data/bulk.json`（按发行组 MBID 去重），并写 `workspace/reports/harvest.json`（逐艺术家统计）与 `workspace/reports/personal-harvest.json`（请求计数与事件）。
-- public / demo 的 `build` 会把 `data/seeds.json` 与 `data/bulk.json` 合并；personal 仍只读 `--seed`。删除 `data/bulk.json` 即回到手选目录。
+- 名单使用 data/artists.json。优先 artistMbid，其次 wikidata（如 Q7346），最后才是名称查询。名称仅接受未截断的唯一精确匹配。不接受相关性第一项。既有 84 个固定 ID 无需名称搜索。扩充已有艺术家时去掉 --fill-gaps。
+- harvest 默认自动合并到 data/bulk.json，无人工选择。使用私人名单请显式加 --out workspace/某文件.json，仅写候选。--out 结果仅为当前增量，完整历史批次存 workspace/batches。只有 harvest 有此自动合并行为，releases 的版本比较和选择命令不变。
+- quota 默认 30，上限 300。0 表示只读缓存，仍可能合并，预演用 --dry-run。--limit 和 --per-artist 只数本次新增发行组，0 表示不限条数，仍受请求预算限制。按组跳过已收录项。缓存按完整 URL 区分，404 也缓存。--refresh 仅适合小名单刷新，不能用它更新已入库键。
+- 读取 workspace/reports/harvest.json 或带时间戳报告。complete 表示本次名单遍历完成，limited 表示达到指定上限。partial 或 failed 返回非零，已通过校验的新增项仍可构建。rejected 表示合并失败。核对 before + merged = after、sha256、requests、searchRequests、busyResponses、cacheHits 和逐人 stop。报告里的 withCover 仅指 CAA 200 或重定向线索。
+- --resume 读取指定报告的 retry 名单，优先之前未轮到的对象。它重新应用本次参数及预算，复用已缓存分页和探测，不恢复过期的 HTTP 会话。若进程在报告写入前被中断，重跑原命令。三次连续暂时故障后本轮暂停访问对应主机，仍允许读缓存。服务繁忙时等待后再试，不循环轰炸。网站默认按需加载，CI 不采集。
+- history --id 使用 SQLite history 的内容摘要与首次发现时间，current 表示对应模式当前快照。相同内容重复导入不新增历史。它不保存每次切换的时间线。需要恢复旧数据时比较 Git 对应版本和摘要，再生成目录。
 
 ## 离线视觉特征
 

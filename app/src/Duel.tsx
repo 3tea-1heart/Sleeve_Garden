@@ -63,7 +63,7 @@ export function Duel({
             <Swords /> 封面对决
           </h2>
           <p>
-            凭直觉选一张更打动你的封面。每局都会更新本地 Elo 排行榜，
+            凭直觉选一张更打动你的封面。选择会更新本地 Elo 排行榜，
             {judgments.length} 次判断已记录，可撤销。
           </p>
         </div>
@@ -93,7 +93,7 @@ export function Duel({
             <Trophy /> 个人封面排行榜
           </h3>
           <ol>
-            {top.slice(0, 30).map(([id, rating], i) => {
+            {top.filter(([id]) => byId.has(id)).slice(0, 30).map(([id, rating], i) => {
               const t = byId.get(id);
               if (!t) return null;
               return (
