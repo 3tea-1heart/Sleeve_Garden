@@ -1,3 +1,10 @@
+# 2026-12-27 · 封面接力
+
+在色彩页增加基于现有公开特征的封面接力。只在打开游戏时建图。路径可保存为私人展厅。未改动数据契约、授权和私人数据目录。
+
+- 用 V8 对 4,096 张四节点无自环有向图逐一核对所有起终点，65,536 个距离与 Floyd 算法一致。新增 Vitest、桌面与移动 Playwright 用例。仓库完整构建结果请查本次提交的 GitHub Actions。
+- 本轮不采集新图片，不发布 Pages、APK 或 Windows 安装包。尚未真机验证触摸、展厅操作或近邻的主观审美质量。
+
 # 2026-12-19 · 0.2.0 跨平台复验
 
 [源码提交 d659a15](https://github.com/3tea-1heart/Sleeve_Garden/commit/d659a154e87f2bda896495e44330dc3734ca1d26) 与本地通过测试的版本文件树一致。[GitHub Actions](https://github.com/3tea-1heart/Sleeve_Garden/actions/runs/50349561823) 在 Ubuntu 从头安装、构建和验证了 3,777 条公开目录记录。Windows 本地与 Ubuntu 各通过 40 项 pytest、11 项 Vitest、26 项 Playwright。浏览器测试覆盖仓库子路径、桌面和移动视口，远程图使用模拟响应。
