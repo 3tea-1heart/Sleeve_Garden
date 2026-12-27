@@ -32,6 +32,7 @@ import { catalog, type Release, type VisualFeature } from "./model";
 import { colorDistance, hexToHsv, hsvToHex, rankByColor, sortByHue } from "./colors";
 import { blank, db } from "./library";
 import { Rooms } from "./Rooms";
+import { CoverGolf } from "./CoverGolf";
 import { Duel } from "./Duel";
 import {
   select,
@@ -55,6 +56,7 @@ function App() {
   const [features, setFeatures] = useState<VisualFeature[]>([]);
   const [offline, setOffline] = useState(false);
   const [colorView, setColorView] = useState(false);
+  const [golf, setGolf] = useState(false);
   const [rooms, setRooms] = useState(false);
   const [duel, setDuel] = useState(false);
   const [target, setTarget] = useState<{ h: number; s: number; v: number }>();
@@ -118,7 +120,7 @@ function App() {
   }, [dark]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (data || detail || rooms) return;
+      if (data || detail || rooms || golf) return;
       if (e.key === "Escape") {
         immerse(false);
         expand(false);
@@ -139,7 +141,7 @@ function App() {
       document.removeEventListener("keydown", key);
       document.removeEventListener("pointerdown", outside);
     };
-  }, [data, detail, pure, rooms]);
+  }, [data, detail, pure, rooms, golf]);
   useEffect(() => {
     if (notice) {
       const t = setTimeout(() => notify(""), 2400);
@@ -443,6 +445,7 @@ function App() {
                   />
                   按颜色寻找封面
                 </label>
+                <button className={s.primary} onClick={()=>setGolf(true)}>封面接力</button>
                 {target && <button className={nearOnly ? s.primary : undefined} aria-pressed={nearOnly} onClick={()=>setNearOnly(!nearOnly)}>最接近的 12 张</button>}
                 {target && (
                   <button
@@ -623,6 +626,7 @@ function App() {
           {notice}
         </div>
       )}
+      {golf && <CoverGolf tiles={shown} features={featureMap} open={show} close={()=>setGolf(false)} />}
       {rooms && <Rooms tiles={tiles} entries={entries} open={show} close={()=>setRooms(false)} />}
       {detail && (
         <Detail

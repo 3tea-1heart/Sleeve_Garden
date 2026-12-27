@@ -14,6 +14,12 @@
 4. Zod 生成 JSON Schema 2020-12。两个运行时再检查记录唯一性与封面状态。ReleaseGroup 表示作品组，Release 指具体版本或仍待补全的档案项。发行日期不替代首发日期。ArtworkUsage 标明正面，Artwork 保存图像、来源、创作者、许可。Source 有链接与取回日，未知事实用 null。
 5. 站点同源读静态文件，IndexedDB 按版本 ID 保存 CollectionEntry。个人图片和导入文件不回写公共目录。生产端不需要 Python、SQLite 服务或账号。
 
+## 封面接力
+
+`app/src/course.ts` 在打开游戏时建立有向图，版本为 `hsv-v1/golf-1`。校验图源处理许可、文件和摘要。相同图像按摘要合并，发行 ID 最小的作为代表。按 ID 排序取前 256 张。每张只连接最近的四张，等距按 ID 决定顺序。距离取 60% HSV 距离与 40% 归一化直方图的 Hellinger 距离。色相沿圆周计算，并按两图较低的饱和度降低权重。
+
+广度优先搜索生成可达题目，优先三到六步。提示从当前位置重新搜索，绕开已访问的节点。手动保存后仅将路线写成已有 Exhibition 记录，不改目录契约，不上传对局。暂不跨设备恢复未完成的行程。
+
 ## 后续接口约定（设计，尚未实现）
 
 - VisualFeature 按 artworkId、sha256、algorithmVersion 失效。hsv-v1 已端到端实现：pipeline/features.py 离线提取（HSV 圆均值、量化主色、直方图、亮度分区），只处理 process=true 的图，public / demo build 内嵌进 catalog.json，网页按颜色检索与色相渐变排序。构图与语义特征、近邻索引待后续。处理与 ML 各自有权限开关。
